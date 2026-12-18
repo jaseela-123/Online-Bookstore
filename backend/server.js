@@ -3,6 +3,7 @@ import express from 'express'
 import mongoose from 'mongoose'
 import dotenv from 'dotenv'
 import Book from './models/Book.js'
+import Order from './models/Order.js'
 
 dotenv.config()
 
@@ -11,6 +12,7 @@ app.use(cors())
 app.use(express.json())
 
 const PORT = 5000
+
 const initialBooks = [
   { id: 1, title: "The Power of Reading", price: 299 },
   { id: 2, title: "Atomic Habits", price: 399 },
@@ -19,10 +21,11 @@ const initialBooks = [
   { id: 5, title: "Think and Grow Rich", price: 299 },
   { id: 6, title: "Wings of Fire", price: 275 }
 ]
+
 mongoose.connect(process.env.MONGO_URI)
   .then(async () => {
     console.log('MongoDB Connected Successfully')
-    console.log('Database Name:',mongoose.connection.name)
+    console.log('Database Name:', mongoose.connection.name)
 
     const count = await Book.countDocuments()
 
@@ -30,9 +33,10 @@ mongoose.connect(process.env.MONGO_URI)
       await Book.insertMany(initialBooks)
       console.log('Six books added to MongoDB')
     }
- 
-})
-  .catch((error) => console.log('MongoDB Connection Error:', error))
+  })
+  .catch((error) => {
+    console.log('MongoDB Connection Error:', error)
+  })
 
 app.get('/', (req, res) => {
   res.send('Online Bookstore Backend is running')
@@ -47,6 +51,7 @@ app.get('/api/books', async (req, res) => {
     res.status(500).json({ message: error.message })
   }
 })
+
 app.post('/api/books', async (req, res) => {
   try {
     const newBook = new Book({
@@ -54,42 +59,17 @@ app.post('/api/books', async (req, res) => {
       title: req.body.title,
       price: req.body.price
     })
-app.put('/api/books/:id', async (req, res) => {
-  try {
-    const updatedBook = await Book.findByIdAndUpdate(
-      req.params.id,
-      {
-        title: req.body.title
-      },
-      { new: true }
-    )
 
-    if (!updatedBook) {
-      return res.status(404).json({ message: 'Book not found' })
-    }
-
-    res.json(updatedBook)
-  } catch (error) {
-    res.status(500).json({ message: error.message })
-  }
-})
-app.post('/api/books', async (req, res) => {
-  try {
-    const newBook = new Book({
-      id: Date.now(),
-      title: req.body.title,
-      price: req.body.price
-    })
     const savedBook = await newBook.save()
     res.status(201).json(savedBook)
   } catch (error) {
     res.status(500).json({ message: error.message })
   }
 })
-app.listen(PORT, () => {
-  console.log('Server running on port ${PORT}')
-})
+
 app.put('/api/books/:id', async (req, res) => {
+  console.log('PUT API called:', req.params.id)
+
   try {
     const updatedBook = await Book.findByIdAndUpdate(
       req.params.id,
@@ -98,7 +78,7 @@ app.put('/api/books/:id', async (req, res) => {
         price: req.body.price,
         availability: req.body.availability
       },
-      { new: true }
+      { new: true, runValidators: true }
     )
 
     if (!updatedBook) {
@@ -110,12 +90,29 @@ app.put('/api/books/:id', async (req, res) => {
     res.status(500).json({ message: error.message })
   }
 })
-    const savedBook = await newBook.save()
-    res.status(201).json(savedBook)
- } catch (error) {
+app.post('/api/orders', async (req, res) => {
+  try {
+    const newOrder = new Order({
+      customerName: req.body.customerName,
+      bookName: req.body.bookName,
+      price: req.body.price,
+      quantity: req.body.quantity,
+      totalAmount: req.body.totalAmount,
+      paymentMethod: 'Cash on Delivery',
+      orderStatus: 'Confirmed'
+    })
+
+    const savedOrder = await newOrder.save()
+
+    res.status(201).json({
+      message: 'Order saved successfully',
+      order: savedOrder
+    })
+
+  } catch (error) {
     res.status(500).json({ message: error.message })
   }
 })
 app.listen(PORT, () => {
-  console.log('Server running on port ${PORT}')
+  console.log(`Server running on port ${PORT}`)
 })

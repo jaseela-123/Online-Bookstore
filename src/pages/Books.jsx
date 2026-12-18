@@ -1,5 +1,7 @@
 import {useEffect, useState} from 'react'
+import { useNavigate } from 'react-router-dom'
 function Books() {
+  const navigate = useNavigate()
   const [title, setTitle] = useState('')
  const [price, setPrice] = useState('')
  const [books, setBooks] = useState([])
@@ -55,7 +57,7 @@ const [editAvailability, setEditAvailability] = useState('Available')
 
 const updateBook = async (id) => {
   try {
-    const response = await fetch('http://localhost:5000/api/books/${id}', {
+    const response = await fetch(`http://localhost:5000/api/books/${id}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json'
@@ -159,7 +161,9 @@ if (loading) {
             <button onClick={() => startEdit(book)}>
   Edit
 </button>
-            <button>View Book</button>
+            <button onClick={() => navigate('/view-book', { state: { book } })}>
+  View Book
+</button>
           </div>
         ))}
       </div>
